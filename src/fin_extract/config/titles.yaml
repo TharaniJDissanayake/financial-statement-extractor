@@ -1,0 +1,31 @@
+# Stage 2 - statement title patterns (case-insensitive regex, matched against
+# the top part of each page). Order does not matter; the best-scoring page wins.
+profit_and_loss:
+  - 'statements? of profit or loss(?: and other comprehensive income)?'
+  - 'statements? of comprehensive income'
+  - '(?:consolidated )?income statements?'
+  - 'profit and loss(?: statement)?'
+  - 'statements? of financial performance'
+  - 'statements? of income'
+
+# Pages whose title matches one of these are other primary statements, never the P&L.
+other_statements:
+  - 'statements? of financial position'
+  - 'balance sheets?'
+  - 'statements? of changes in equity'
+  - 'statements? of cash flows?'
+  - 'notes to (?:and forming part of )?the (?:consolidated )?financial statements'
+
+# Scoring weights.
+weights:
+  title_in_header: 10      # title found in the top 30% of the page
+  title_in_body: 2         # title found elsewhere on the page
+  year_header: 3           # two year columns such as "2024 2023"
+  note_column: 2           # a "Note"/"Notes" column heading
+  numeric_row: 0.5         # per row holding two or more numbers (capped)
+  numeric_row_cap: 20
+  profit_line: 4           # "profit/loss for the year" present
+  contents_penalty: -15    # page looks like a table of contents
+  sentence_penalty: -0.4   # per long prose line mentioning "profit or loss" (capped)
+  sentence_penalty_cap: -8
+  other_statement_penalty: -12

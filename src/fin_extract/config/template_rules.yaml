@@ -1,0 +1,82 @@
+# Stage 7 - Template ID keyword rules (section 4.2 of the design).
+# Rules are checked in order; the first match wins. Keywords are
+# case-insensitive regular expressions matched against the line label.
+# PL_6 is deliberately absent: it is the fallback for expense lines.
+
+template_names:
+  PL_1: Total Sales
+  PL_2: Cost of Sales
+  PL_3: Wages and Salaries
+  PL_4: Raw Material not in Cost of Sales
+  PL_5: Depreciation
+  PL_6: Other Expenses
+  PL_7: Interest on Borrowings
+  PL_8: Income Tax
+
+rules:
+  - id: PL_8
+    name: income_tax
+    # Plain "tax expense" is not used, so payroll tax / FBT are not caught.
+    keywords: ['\bincome tax (expense|benefit|credit)', '^income tax\b', '\btax (expense|benefit) on (profit|loss)']
+
+  - id: PL_3
+    name: employee
+    keywords: ['\bemployee', '\bemployment', '\bwages?\b', '\bsalar(y|ies)', '\bsuperannuation', '\bstaff\b', '\bpayroll', '\bdirect (service )?labou?r']
+
+  - id: PL_5
+    name: depreciation
+    keywords: ['\bdepreciation', 'amortisation of right[- ]of[- ]use', 'amortisation of right to use']
+
+  - id: PL_7
+    name: interest_expense
+    keywords: ['\binterest expense', '\binterest (paid|charged)? ?on (loans?|borrowings?|leases?|lease liabilities|bank)', '\bfinance (costs?|expenses?|charges?)', '\bborrowing costs?']
+
+  - id: PL_4
+    name: raw_materials
+    keywords: ['\braw materials?\b']
+
+  - id: PL_2
+    name: cost_of_sales
+    keywords: ['\bcost of (sales|goods sold|sold goods|goods)\b']
+
+  - id: PL_1
+    name: income
+    income_only: true   # applied only to lines in an income section or with an income sign
+    keywords: ['\brevenue', '\bsales?\b', '\bincome\b', '\binterest received', '\bdividends? received', '\bfees?\b', '\bcommissions?\b', '\bgain on (sale|disposal)', '\bgains?\b', '\brebates? received', '\bgrants?\b']
+
+# PL_6 is the fallback for expense lines no rule places. These hints only raise
+# the confidence of that fallback; they never override a rule above.
+other_expense_hints: ['\baudit', '\bselling\b', '\bdistribution\b', '\badministration\b', '\bmarketing\b', '\badvertising\b',
+                      '\brent\b', '\boccupancy\b', '\binsurance\b', '\bbad and doubtful\b', '\bimpairment\b',
+                      '\bchanges? in inventor', '\bmanagement fees?\b', '\bconsult', '\bother expenses?\b', '\brepairs?\b',
+                      '\bfreight\b', '\butilit', '\btaxation services\b', '\bprofessional\b']
+
+# Lines whose label names a combined charge are mapped but flagged (design assumption 7).
+flag_patterns:
+  - pattern: '\bdepreciation and amortisation\b'
+    message: 'combined depreciation and amortisation line kept in PL_5'
+
+# Words that mark a line as income even when printed inside an expense note.
+income_words: ['\bincome\b', '\brevenue\b', '\breceived\b', '\bgain\b']
+
+# Section 4.3: tables recognised by their purpose and never mapped.
+excluded_tables:
+  - '\breconciliation\b'
+  - '\bprima facie\b'
+  - '\btax at the\b'
+  - '\btax rate of\b'
+  - '\bdeferred tax (assets?|liabilit)'
+  - '\btemporary differences\b.*\brecognised\b'
+
+# Section 4.3 "Industry": in a bank or broker, interest and dividend income are
+# revenue, and only interest on borrowings is PL_7. The rest of interest expense
+# and dividend expense on trading securities are costs of trading: unmapped, flagged.
+financial_services:
+  detect: ['\bbrokerage\b', '\bnet trading income\b', 'net of interest and dividend', '\btrading securities\b']
+  min_hits: 2
+  pl7_note_lines_kept: ['\bborrowings?\b', '\bloans?\b', '\bbank\b', '\blease liabilit']
+  trading_cost_lines: ['\bdividend expense\b']
+
+# Section-level words used for context (section 4.3).
+income_sections: ['^revenue\b', '^income\b', '^other income\b', 'revenue from', '^interest income$']
+expense_sections: ['^expenses?\b', '^operating expenses\b', '^interest expense$']

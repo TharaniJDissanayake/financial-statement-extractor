@@ -1,0 +1,14 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated output
+output/
+
+# Input reports are not committed: place them in data/ yourself (see README)
+data/*.pdf
+
+# The company's case-study brief is not committed
+docs/AI Engineer - Case Study.pdf

@@ -1,0 +1,29 @@
+[project]
+name = "fin-extract"
+version = "0.1.0"
+description = "Offline extraction of P&L statements, linked notes and Template ID mapping from annual report PDFs"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pymupdf>=1.24",
+    "pydantic>=2.6",
+    "typer>=0.12",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+extract = "fin_extract.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fin_extract"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:builtin type (SwigPy|swigvarlink):DeprecationWarning"]
